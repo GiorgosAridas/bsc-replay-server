@@ -15,7 +15,7 @@
 #include <fcntl.h>
 #include <errno.h>
 #include <math.h>
-#include <stdbool.h>
+#include <sys/resource.h>
 
 
 void perror_exit(char *message){
@@ -24,6 +24,13 @@ void perror_exit(char *message){
 }
 
 int main(int argc, char* argv[]){
+    struct rlimit lim;
+    getrlimit(RLIMIT_NOFILE, &lim);
+    if (lim.rlim_cur < (rlim_t)17000){
+        printf("ERROR NOT CORRECT LIMITS\n");
+        return -1;
+    }
+
     int port, N, opt, sock; 
     char *host;
     Info4thread *info[4];
@@ -66,6 +73,30 @@ int main(int argc, char* argv[]){
         pthread_create(&tids[t], NULL, open_connections, info[t]);
     }
 
+    for (int t=0; t<4; t++){
+        pthread_join(tids[t], NULL);
+    }
+
+    long long total_histograms[1016];
+    long long total_msgs = 0;  
+    for (int i=0; i<1016; i++){
+        total_histograms[i] = info[0]->histogram[i] + info[1]->histogram[i] + info[2]->histogram[i] + info[3]->histogram[i]; 
+        total_msgs += total_histograms[i];
+    }
+    int total_falses = info[0]->falses + info[1]->falses + info[2]->falses + info[3]->falses;
+    int target = 0.99 * total_msgs;
+    int amount = 0, i = 0;
+    while (amount < target){
+        amount += total_histograms[i];
+        if (amount >= target) break;
+        if (i < 1015){
+            i++;
+        }
+        else{
+            break;
+        }
+    }
+    printf("Events: %lld | Sequence Errors: %d | Events>10s: %lld | 99percent of the messages arrived in %.3f ms\n", total_msgs, total_falses, total_histograms[1015], (1000.0 * pow(1.016, i + 1)) / 1e6);
 }
 
 void *open_connections(void *arg){

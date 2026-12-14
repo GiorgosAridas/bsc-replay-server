@@ -23,6 +23,9 @@ MatchData *matchdata;
 ReplayerInfo *replayerinfo;
 
 int main(int argc, char *argv[]) {
+    pthread_attr_t attr;
+    pthread_attr_init(&attr);
+    pthread_attr_setstacksize(&attr, 64*1024);
 
     printf("⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿\n");
     printf("⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿\n");
@@ -101,7 +104,7 @@ int main(int argc, char *argv[]) {
         perror_exit("bind");
     }
     
-    if (listen(sock, 5) < 0) {
+    if (listen(sock, 4096) < 0) {
         perror_exit("listen");
     }
 
@@ -130,7 +133,7 @@ int main(int argc, char *argv[]) {
     
     // --- Replay Start ---
     printf(BOLD_CYAN "[*] All the clients are connected. Starting Match!\n" COLOR_RESET);
-    pthread_create(&replayer_thread, NULL, replayer_thread_function, (void *)replayerinfo);
+    pthread_create(&replayer_thread, &attr, replayer_thread_function, (void *)replayerinfo);
     
     // Wait until the replayer has done its job 
     pthread_join(replayer_thread, NULL);
@@ -149,8 +152,9 @@ int main(int argc, char *argv[]) {
     
     pthread_mutex_destroy(&matchdata->mutex);
     pthread_cond_destroy(&matchdata->new_event);
+    pthread_attr_destroy(&attr);
     free(matchdata);
-    
+
     close(sock);
 
     return 0;

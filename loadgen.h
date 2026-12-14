@@ -1,9 +1,6 @@
 #ifndef LOAD_GEN_H
 #define LOAD_GEN_H
 
-void find_bucket(long long latency, Info4thread *info);
-void *open_connections(void *arg);
-
 typedef struct {
     int N;   //Number of connections to open
     struct sockaddr_in server;
@@ -12,6 +9,8 @@ typedef struct {
     int falses;  //how many wrong sequences
 } Info4thread;
 
+void find_bucket(long long latency, Info4thread *info);
+void *open_connections(void *arg);
 
 typedef struct{
     int fd; //Save the socket
@@ -19,5 +18,6 @@ typedef struct{
     int buffer_len;
     int prev_seq;
 } Connection;
+
 
 #endif

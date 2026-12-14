@@ -27,3 +27,7 @@ How to run:
     Run the pitchview script
         python3 pitchview.py [localhost] [port] (For now the arguments need this specific order)
 
+Limits:
+ulimit -n 17000
+ulimit -u 8000
+
